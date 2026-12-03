@@ -1,10 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Морской бой (Battleship) — улучшенная версия
-Игра 10×10 против компьютера с умной логикой добивания + прикольные фишки.
-"""
-
 import random
 import os
 import sys
@@ -12,10 +5,9 @@ import time
 from datetime import datetime
 
 
-# ========================== ЦВЕТА (ANSI) ==========================
+# ЦВЕТА (ANSI)
 
 class Colors:
-    """ANSI-цвета для красивого вывода в терминале."""
     RESET = '\033[0m'
     BOLD = '\033[1m'
     DIM = '\033[2m'
@@ -36,7 +28,7 @@ class Colors:
 
 
 def colorize(text, color):
-    """Оборачивает текст в цвет (если терминал поддерживает)."""
+    #Оборачивает текст в цвет
     if os.getenv('NO_COLOR') or not sys.stdout.isatty():
         return text
     return f"{color}{text}{Colors.RESET}"
@@ -66,24 +58,24 @@ LETTERS = 'ABCDEFGHIJ'
 # Сообщения при потоплении
 SUNK_MESSAGES = {
     4: [
-        "💥 ЛИНКОР УНИЧТОЖЕН! Это было эпично!",
-        "🚢 Линкор отправился на дно. Море запомнит этот день.",
-        "☠️ Четырёхпалубный красавец больше не в строю!",
+        "💥 Линкор уничтожен!",
+        "🚢 На один линкор меньше!",
+        "☠️ Линкора больше нет!",
     ],
     3: [
-        "💥 Крейсер потоплен! Хорошая работа.",
-        "🔥 Ещё один крейсер на дне морском!",
-        "💣 Крейсер больше не угрожает.",
+        "💥 Крейсер уничтожен!",
+        "🔥 На один кресйер меньше!",
+        "💣 Крейсер разнесен в щепки!",
     ],
     2: [
         "💥 Эсминец уничтожен!",
-        "⚡ Быстрый эсминец не успел уйти.",
-        "☠️ Эсминец отправился к Нептуну.",
+        "⚡ На один эсминец меньше!",
+        "☠️ Эсминец разнесён в щепки!",
     ],
     1: [
-        "💥 Катер потоплен. Маленький, но гордый!",
-        "🚤 Один катер меньше.",
-        "💣 Катер разнесён в щепки.",
+        "💥 Катер уничтожен!",
+        "🚤 На один катер меньше!",
+        "💣 Катер разнесён в щепки!",
     ],
 }
 
@@ -108,19 +100,14 @@ PLAYER_HIT_TAUNTS = [
 ]
 
 
-# ========================== КЛАСС КОРАБЛЯ ==========================
+#КЛАСС КОРАБЛЯ
 
 class Ship:
-    """
-    Класс, представляющий один корабль.
-    """
-
+    #Класс, представляющий один корабль.
     def __init__(self, positions, name="Корабль", length=1):
-        """
-        :param positions: список кортежей (row, col)
-        :param name: название корабля
-        :param length: длина
-        """
+        #param positions: список кортежей (row, col)
+        #:param name: название корабля
+        #:param length: длина
         self.positions = set(positions)
         self.hits = set()
         self.name = name
@@ -150,7 +137,7 @@ class Ship:
         return surround
 
 
-# ========================== КЛАСС ПОЛЯ ==========================
+# КЛАСС ПОЛЯ
 
 class Board:
     """Игровое поле 10×10."""
@@ -198,7 +185,7 @@ class Board:
         return True
 
     def place_ships_randomly(self):
-        """Случайная расстановка всего флота."""
+        #Случайная расстановка всего флота.
         for length, count, name in SHIP_CONFIG:
             for i in range(count):
                 ship_name = f"{name}" if count == 1 else f"{name} {i+1}"
@@ -222,11 +209,7 @@ class Board:
                     return
 
     def receive_shot(self, row, col):
-        """
-        Обрабатывает выстрел.
-        :return: (result, sunk_ship or None)
-                 result: 'hit' | 'miss' | 'already' | 'sunk'
-        """
+        #Обрабатывает выстрел.
         if (row, col) in self.shots:
             return 'already', None
 
@@ -275,13 +258,10 @@ class Board:
         return display
 
 
-# ========================== AI КОМПЬЮТЕРА ==========================
+# AI КОМПЬЮТЕРА
 
 class ComputerAI:
-    """
-    AI с тремя уровнями сложности.
-    """
-
+    #AI с тремя уровнями сложности.
     def __init__(self, difficulty='normal'):
         self.difficulty = difficulty  # easy / normal / hard
         self.mode = 'hunt'
@@ -367,7 +347,7 @@ class ComputerAI:
                     self.possible_targets = []
 
 
-# ========================== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==========================
+# ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 
 def clear_screen():
     os.system('cls' if os.name == 'nt' else 'clear')
@@ -390,7 +370,7 @@ def parse_coordinate(text):
 
 
 def colored_cell(cell):
-    """Раскрашивает клетку."""
+    #Раскрашивает клетку.
     if cell == SHIP:
         return colorize(cell, Colors.CYAN)
     elif cell == HIT:
@@ -404,7 +384,7 @@ def colored_cell(cell):
 
 
 def print_boards(player_board, enemy_board, show_stats=True):
-    """Красивый вывод двух полей."""
+    #Красивый вывод двух полей.
     print()
     title_left = colorize("  ВАШЕ ПОЛЕ  ", Colors.BG_BLUE + Colors.WHITE + Colors.BOLD)
     title_right = colorize(" ПОЛЕ ВРАГА ", Colors.BG_RED + Colors.WHITE + Colors.BOLD)
@@ -449,7 +429,7 @@ def print_banner():
 
 
 def place_player_ships(board):
-    """Интерактивная расстановка + возможность авто-расстановки."""
+    #Интерактивная расстановка + возможность авто-расстановки.
     print(colorize("\n=== РАССТАНОВКА КОРАБЛЕЙ ===", Colors.BOLD + Colors.YELLOW))
     print("Формат: буква+число (A1, J10)")
     print("Ориентация: H — горизонтально, V — вертикально")
@@ -507,11 +487,8 @@ def place_player_ships(board):
 
 
 def show_radar(enemy_board):
-    """
-    Бонус «Радар»: открывает одну случайную неизвестную клетку с кораблём
-    или просто случайную клетку.
-    """
-    candidates = []
+    #Бонус «Радар»: открывает одну случайную неизвестную клетку с кораблём или просто случайную клетку.
+    c andidates = []
     for r in range(BOARD_SIZE):
         for c in range(BOARD_SIZE):
             if (r, c) not in enemy_board.shots:
@@ -532,10 +509,7 @@ def show_radar(enemy_board):
 
 
 def player_turn(player_board, enemy_board, radar_available):
-    """
-    Ход игрока.
-    Возвращает (extra_turn: bool, radar_used: bool)
-    """
+   # Ход игрока. Возвращает (extra_turn: bool, radar_used: bool)
     while True:
         print_boards(player_board, enemy_board)
 
@@ -588,7 +562,7 @@ def player_turn(player_board, enemy_board, radar_available):
 
 
 def computer_turn(player_board, ai):
-    """Ход компьютера. Возвращает True если получил доп. ход."""
+    #Ход компьютера. Возвращает True если получил доп. ход.
     row, col = ai.get_shot(player_board)
     result, ship = player_board.receive_shot(row, col)
 
@@ -613,7 +587,7 @@ def computer_turn(player_board, ai):
 
 
 def show_final_stats(player_board, enemy_board, winner, start_time, difficulty):
-    """Красивая статистика в конце игры."""
+    #Красивая статистика в конце игры.
     duration = datetime.now() - start_time
     minutes = int(duration.total_seconds() // 60)
     seconds = int(duration.total_seconds() % 60)
@@ -636,7 +610,7 @@ def show_final_stats(player_board, enemy_board, winner, start_time, difficulty):
 
 
 def choose_difficulty():
-    """Выбор сложности."""
+    #Выбор сложности.
     print(colorize("\nВыберите сложность:", Colors.BOLD))
     print(f"  1. {colorize('Easy', Colors.GREEN)}   — компьютер стреляет почти случайно")
     print(f"  2. {colorize('Normal', Colors.YELLOW)} — стандартный умный AI (по умолчанию)")
@@ -653,7 +627,7 @@ def choose_difficulty():
         print("Введите 1, 2 или 3")
 
 
-# ========================== ГЛАВНАЯ ФУНКЦИЯ ==========================
+# ГЛАВНАЯ ФУНКЦИЯ
 
 def main():
     clear_screen()
@@ -705,7 +679,7 @@ def main():
 
 
 def play_loop():
-    """Цикл игр с возможностью сыграть ещё раз."""
+    #Цикл игр с возможностью сыграть ещё раз.
     while True:
         try:
             main()
