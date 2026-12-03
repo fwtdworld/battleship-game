@@ -34,7 +34,7 @@ def colorize(text, color):
     return f"{color}{text}{Colors.RESET}"
 
 
-# ========================== КОНСТАНТЫ ==========================
+# КОНСТАНТЫ
 
 BOARD_SIZE = 10
 
