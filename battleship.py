@@ -390,7 +390,7 @@ def print_boards(player_board, enemy_board, show_stats=True):
     title_right = colorize(" ПОЛЕ ВРАГА ", Colors.BG_RED + Colors.WHITE + Colors.BOLD)
     print(f"  {title_left}                    {title_right}")
 
-    header = "   " + " ".join(str(i + 1) for i in range(BOARD_SIZE))
+    header = "  " + " ".join(str(i + 1) for i in range(BOARD_SIZE))
     print(f" {header}      {header}")
 
     player_disp = player_board.get_display_grid(hide_ships=False)
