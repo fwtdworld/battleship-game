@@ -488,7 +488,7 @@ def place_player_ships(board):
 
 def show_radar(enemy_board):
     #Бонус «Радар»: открывает одну случайную неизвестную клетку с кораблём или просто случайную клетку.
-    c andidates = []
+    candidates = []
     for r in range(BOARD_SIZE):
         for c in range(BOARD_SIZE):
             if (r, c) not in enemy_board.shots:
