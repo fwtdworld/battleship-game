@@ -8,6 +8,7 @@ from datetime import datetime
 # ЦВЕТА (ANSI)
 
 class Colors:
+    """Класс с ANSI-кодами для цветного вывода в терминал."""
     RESET = '\033[0m'
     BOLD = '\033[1m'
     DIM = '\033[2m'
@@ -28,7 +29,11 @@ class Colors:
 
 
 def colorize(text, color):
-    #Оборачивает текст в цвет
+    """
+    Оборачивает текст в ANSI-цвет.
+    Если переменная окружения NO_COLOR установлена или вывод идёт не в терминал —
+    возвращает текст без цветовых кодов.
+    """
     if os.getenv('NO_COLOR') or not sys.stdout.isatty():
         return text
     return f"{color}{text}{Colors.RESET}"
@@ -100,32 +105,46 @@ PLAYER_HIT_TAUNTS = [
 ]
 
 
-#КЛАСС КОРАБЛЯ
+# КЛАСС КОРАБЛЯ
 
 class Ship:
-    #Класс, представляющий один корабль.
+    """Класс, представляющий один корабль."""
+
     def __init__(self, positions, name="Корабль", length=1):
-        #param positions: список кортежей (row, col)
-        #:param name: название корабля
-        #:param length: длина
+        """
+        Инициализирует корабль.
+        :param positions: список кортежей (row, col) — клетки, которые занимает корабль
+        :param name: название корабля
+        :param length: длина корабля
+        """
         self.positions = set(positions)
         self.hits = set()
         self.name = name
         self.length = length
 
     def is_hit(self, row, col):
+        """Проверяет, попадает ли выстрел (row, col) в этот корабль."""
         return (row, col) in self.positions
 
     def register_hit(self, row, col):
+        """
+        Регистрирует попадание в корабль.
+        Возвращает True, если после этого попадания корабль полностью потоплен.
+        """
         if (row, col) in self.positions:
             self.hits.add((row, col))
             return self.is_sunk()
         return False
 
     def is_sunk(self):
+        """Возвращает True, если все клетки корабля поражены."""
         return self.hits == self.positions
 
     def get_surrounding_cells(self):
+        """
+        Возвращает множество клеток, окружающих корабль
+        (включая диагонали). Используется для запрета касания кораблей.
+        """
         surround = set()
         for r, c in self.positions:
             for dr in (-1, 0, 1):
@@ -143,6 +162,10 @@ class Board:
     """Игровое поле 10×10."""
 
     def __init__(self, is_player=True):
+        """
+        Создаёт пустое игровое поле.
+        :param is_player: True — поле игрока, False — поле компьютера
+        """
         self.grid = [[EMPTY for _ in range(BOARD_SIZE)] for _ in range(BOARD_SIZE)]
         self.ships = []
         self.shots = set()
@@ -151,9 +174,15 @@ class Board:
         self.hits_count = 0
 
     def is_valid_position(self, row, col):
+        """Проверяет, находятся ли координаты внутри поля."""
         return 0 <= row < BOARD_SIZE and 0 <= col < BOARD_SIZE
 
     def can_place_ship(self, row, col, length, horizontal):
+        """
+        Проверяет, можно ли поставить корабль заданной длины
+        в указанную позицию с заданной ориентацией.
+        Учитывает границы поля и запрет касания других кораблей.
+        """
         positions = []
         for i in range(length):
             r = row if horizontal else row + i
@@ -171,6 +200,10 @@ class Board:
         return True
 
     def place_ship(self, row, col, length, horizontal, name="Корабль"):
+        """
+        Ставит корабль на поле, если это возможно.
+        Возвращает True при успешной установке, False — если нельзя.
+        """
         if not self.can_place_ship(row, col, length, horizontal):
             return False
 
@@ -185,7 +218,11 @@ class Board:
         return True
 
     def place_ships_randomly(self):
-        #Случайная расстановка всего флота.
+        """
+        Случайно расставляет весь флот согласно SHIP_CONFIG.
+        В крайне редком случае, когда не удаётся поставить корабль,
+        пересоздаёт поле и пытается снова.
+        """
         for length, count, name in SHIP_CONFIG:
             for i in range(count):
                 ship_name = f"{name}" if count == 1 else f"{name} {i+1}"
@@ -209,7 +246,14 @@ class Board:
                     return
 
     def receive_shot(self, row, col):
-        #Обрабатывает выстрел.
+        """
+        Обрабатывает выстрел по клетке (row, col).
+        Возвращает кортеж (результат, корабль):
+          - 'already' — уже стреляли сюда
+          - 'miss'    — промах
+          - 'hit'     — попадание
+          - 'sunk'    — корабль потоплен
+        """
         if (row, col) in self.shots:
             return 'already', None
 
@@ -234,17 +278,24 @@ class Board:
         return 'miss', None
 
     def all_ships_sunk(self):
+        """Возвращает True, если все корабли на поле потоплены."""
         return all(ship.is_sunk() for ship in self.ships)
 
     def remaining_ships(self):
+        """Возвращает количество ещё не потопленных кораблей."""
         return sum(1 for ship in self.ships if not ship.is_sunk())
 
     def get_accuracy(self):
+        """Возвращает точность стрельбы в процентах."""
         if self.shots_count == 0:
             return 0.0
         return (self.hits_count / self.shots_count) * 100
 
     def get_display_grid(self, hide_ships=False):
+        """
+        Возвращает копию поля для отображения.
+        Если hide_ships=True — скрывает нетронутые корабли (для поля противника).
+        """
         display = []
         for r in range(BOARD_SIZE):
             row = []
@@ -261,8 +312,13 @@ class Board:
 # AI КОМПЬЮТЕРА
 
 class ComputerAI:
-    #AI с тремя уровнями сложности.
+    """Искусственный интеллект компьютера с тремя уровнями сложности."""
+
     def __init__(self, difficulty='normal'):
+        """
+        Инициализирует AI.
+        :param difficulty: 'easy', 'normal' или 'hard'
+        """
         self.difficulty = difficulty  # easy / normal / hard
         self.mode = 'hunt'
         self.last_hits = []
@@ -271,12 +327,18 @@ class ComputerAI:
         self.parity = True  # для hard-режима (шахматная раскраска)
 
     def reset(self):
+        """Сбрасывает внутреннее состояние AI (для новой игры)."""
         self.mode = 'hunt'
         self.last_hits = []
         self.possible_targets = []
         self.tried = set()
 
     def get_shot(self, player_board):
+        """
+        Выбирает следующую клетку для выстрела.
+        В режиме 'target' добивает корабль, иначе ищет в режиме 'hunt'.
+        На hard-сложности использует шахматную стратегию.
+        """
         # Сначала очередь целей
         while self.possible_targets:
             r, c = self.possible_targets.pop(0)
@@ -308,6 +370,11 @@ class ComputerAI:
                 return r, c
 
     def register_result(self, row, col, result, player_board):
+        """
+        Обрабатывает результат выстрела и обновляет стратегию AI.
+        При попадании добавляет соседние клетки в очередь целей.
+        На hard-сложности учитывает направление корабля.
+        """
         if result == 'miss':
             return
 
@@ -350,10 +417,15 @@ class ComputerAI:
 # ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 
 def clear_screen():
+    """Очищает экран терминала (работает и в Windows, и в Unix)."""
     os.system('cls' if os.name == 'nt' else 'clear')
 
 
 def parse_coordinate(text):
+    """
+    Преобразует строку вида 'A1', 'J10' в координаты (row, col).
+    Возвращает None, если формат неверный.
+    """
     text = text.strip().upper().replace(' ', '')
     if not text:
         return None
@@ -370,7 +442,7 @@ def parse_coordinate(text):
 
 
 def colored_cell(cell):
-    #Раскрашивает клетку.
+    """Возвращает клетку с соответствующим цветом в зависимости от её состояния."""
     if cell == SHIP:
         return colorize(cell, Colors.CYAN)
     elif cell == HIT:
@@ -384,7 +456,10 @@ def colored_cell(cell):
 
 
 def print_boards(player_board, enemy_board, show_stats=True):
-    #Красивый вывод двух полей.
+    """
+    Красиво выводит два поля рядом: поле игрока и поле противника.
+    При show_stats=True дополнительно показывает количество оставшихся кораблей.
+    """
     print()
     title_left = colorize("  ВАШЕ ПОЛЕ  ", Colors.BG_BLUE + Colors.WHITE + Colors.BOLD)
     title_right = colorize(" ПОЛЕ ВРАГА ", Colors.BG_RED + Colors.WHITE + Colors.BOLD)
@@ -419,6 +494,7 @@ def print_boards(player_board, enemy_board, show_stats=True):
 
 
 def print_banner():
+    """Выводит красивый заголовок игры."""
     banner = f"""
 {colorize('╔══════════════════════════════════════════════════════╗', Colors.CYAN)}
 {colorize('║', Colors.CYAN)}          {colorize('⚓  МОРСКОЙ БОЙ  ⚓', Colors.BOLD + Colors.YELLOW)}                   {colorize('║', Colors.CYAN)}
@@ -429,7 +505,10 @@ def print_banner():
 
 
 def place_player_ships(board):
-    #Интерактивная расстановка + возможность авто-расстановки.
+    """
+    Интерактивная расстановка кораблей игроком.
+    Поддерживает автоматическую расстановку (auto) и выход (exit).
+    """
     print(colorize("\n=== РАССТАНОВКА КОРАБЛЕЙ ===", Colors.BOLD + Colors.YELLOW))
     print("Формат: буква+число (A1, J10)")
     print("Ориентация: H — горизонтально, V — вертикально")
@@ -458,8 +537,6 @@ def place_player_ships(board):
                     sys.exit(0)
                 if coord_str.lower() == 'auto':
                     # Добиваем оставшиеся корабли автоматически
-                    remaining_config = []
-                    # Упрощённо: просто пересоздаём всё
                     board.__init__(True)
                     board.place_ships_randomly()
                     print(colorize("✓ Оставшиеся корабли расставлены автоматически!", Colors.GREEN))
@@ -487,7 +564,10 @@ def place_player_ships(board):
 
 
 def show_radar(enemy_board):
-    #Бонус «Радар»: открывает одну случайную неизвестную клетку с кораблём или просто случайную клетку.
+    """
+    Бонус «Радар»: с вероятностью 70% показывает случайную клетку с кораблём,
+    иначе — случайную пустую клетку. Используется один раз за игру.
+    """
     candidates = []
     for r in range(BOARD_SIZE):
         for c in range(BOARD_SIZE):
@@ -509,7 +589,12 @@ def show_radar(enemy_board):
 
 
 def player_turn(player_board, enemy_board, radar_available):
-   # Ход игрока. Возвращает (extra_turn: bool, radar_used: bool)
+    """
+    Обрабатывает ход игрока.
+    Возвращает кортеж (extra_turn, radar_used):
+      - extra_turn: True, если игрок получает дополнительный ход (попадание/потопление)
+      - radar_used: True, если был использован радар
+    """
     while True:
         print_boards(player_board, enemy_board)
 
@@ -562,7 +647,10 @@ def player_turn(player_board, enemy_board, radar_available):
 
 
 def computer_turn(player_board, ai):
-    #Ход компьютера. Возвращает True если получил доп. ход.
+    """
+    Выполняет ход компьютера.
+    Возвращает True, если компьютер получил дополнительный ход (попадание/потопление).
+    """
     row, col = ai.get_shot(player_board)
     result, ship = player_board.receive_shot(row, col)
 
@@ -587,7 +675,10 @@ def computer_turn(player_board, ai):
 
 
 def show_final_stats(player_board, enemy_board, winner, start_time, difficulty):
-    #Красивая статистика в конце игры.
+    """
+    Выводит итоговую статистику после окончания игры:
+    победитель, время, точность, оставшиеся корабли.
+    """
     duration = datetime.now() - start_time
     minutes = int(duration.total_seconds() // 60)
     seconds = int(duration.total_seconds() % 60)
@@ -610,7 +701,10 @@ def show_final_stats(player_board, enemy_board, winner, start_time, difficulty):
 
 
 def choose_difficulty():
-    #Выбор сложности.
+    """
+    Запрашивает у игрока выбор сложности.
+    Возвращает строку: 'easy', 'normal' или 'hard'.
+    """
     print(colorize("\nВыберите сложность:", Colors.BOLD))
     print(f"  1. {colorize('Easy', Colors.GREEN)}   — компьютер стреляет почти случайно")
     print(f"  2. {colorize('Normal', Colors.YELLOW)} — стандартный умный AI (по умолчанию)")
@@ -630,6 +724,10 @@ def choose_difficulty():
 # ГЛАВНАЯ ФУНКЦИЯ
 
 def main():
+    """
+    Основная функция одной партии:
+    выбор сложности → расстановка кораблей → игровой цикл → статистика.
+    """
     clear_screen()
     print_banner()
 
@@ -679,7 +777,11 @@ def main():
 
 
 def play_loop():
-    #Цикл игр с возможностью сыграть ещё раз.
+    """
+    Бесконечный цикл игр.
+    После каждой партии предлагает сыграть ещё раз.
+    Корректно обрабатывает прерывание Ctrl+C.
+    """
     while True:
         try:
             main()
